@@ -1,5 +1,5 @@
 #!/bin/bash
-# Run on your PC, from the repo root: let one machine's push key run the hub's receiver.
+# Run on your PC (from any folder): let one machine's push key run the hub's receiver.
 #   pusher/authorize-on-hub.sh <machine> <machine's IPv4 address as the hub sees it> '<public key line>'
 # The hub's details and the machine names come from raven.toml ($RAVEN_CONFIG, else raven.toml in the repo root).
 # The receiver and the config must already be on the hub (hub/deploy-hub.sh installs them; this script installs no
@@ -10,8 +10,9 @@
 # Rollback: pusher/uninstall-push.sh --hub <machine> (removes that line), or restore the backup it names.
 set -euo pipefail
 M="${1:?machine}"; SRC="${2:?address}"; KEY="${3:?public key}"
-CONF="${RAVEN_CONFIG:-raven.toml}"
-vars=$(python3 ravenconf.py shell "$CONF") || exit 2
+ROOT="$(dirname "$0")/.."
+CONF="${RAVEN_CONFIG:-$ROOT/raven.toml}"
+vars=$(python3 "$ROOT/ravenconf.py" shell "$CONF") || exit 2
 eval "$vars"
 DIR="$RAVEN_HUB_DIR"; HUB="$RAVEN_HUB_SSH"
 case " $RAVEN_MACHINES " in *" $M "*) ;; *) echo "REFUSE unknown machine '$M' (raven.toml has: $RAVEN_MACHINES)"; exit 2 ;; esac
