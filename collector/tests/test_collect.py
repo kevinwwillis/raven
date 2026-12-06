@@ -301,4 +301,4 @@ def test_one_tick_writes_both_files(tmp_path, monkeypatch):
     full, now = json.loads((tmp_path / "live.json").read_text()), json.loads((tmp_path / "live-now.json").read_text())
     assert full["schema"] == 1 and len(full["hist"]["t"]) == 1 and full["raw"]["boot"]
     assert now["kind"] == "now" and now["processes"]["ok"] and now["mem"]["total"] > 0 and now["disks"]
-    assert oct((tmp_path / "live.json").stat().st_mode & 0o777) == "0o644"
+    assert oct((tmp_path / "live.json").stat().st_mode & 0o777) == "0o600"

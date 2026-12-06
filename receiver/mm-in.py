@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#!/usr/bin/python3
 """Hub side of the machine-monitor push: the forced command for one machine's push key.
 
 authorized_keys line on the hub (pusher/authorize-on-hub.sh):
@@ -213,7 +213,7 @@ def accept(machine: str, kind: str, raw: bytes):
     try:
         with os.fdopen(fd, "w") as f:
             f.write(body)
-        os.chmod(tmp, 0o644)
+        os.chmod(tmp, 0o640)   # command lines of the machine's processes: the hub user (the page server) only
         os.replace(tmp, path)
     except BaseException:
         os.unlink(tmp)

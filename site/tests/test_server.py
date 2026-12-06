@@ -117,6 +117,14 @@ def http(state):
     httpd.server_close()
 
 
+def get_code(url, headers=None):
+    try:
+        with urllib.request.urlopen(urllib.request.Request(url, headers=headers or {}), timeout=5) as r:
+            return r.status
+    except urllib.error.HTTPError as e:
+        return e.code
+
+
 def get(url, headers=None, method="GET"):
     req = urllib.request.Request(url, headers=headers or {}, method=method)
     try:
@@ -332,8 +340,19 @@ def test_writes_are_refused_from_a_rebinding_name(http, state):
     # a page on another name resolving to this server sends Origin == Host; it is still not one of the page's addresses
     port = http.rsplit(":", 1)[1]
     h = {"Origin": f"http://evil.example:{port}", "Host": f"evil.example:{port}"}
-    assert send(http + "/api/settings", {"default": 4}, h)[0] == 403
+    assert send(http + "/api/settings", {"default": 4}, h)[0] == 421
     assert send(http + "/api/settings", {"default": 4}, {"Origin": "https://hub.example.ts.net:8458"})[0] == 200
+
+
+def test_reads_are_refused_from_a_rebinding_name(http, state):
+    port = http.rsplit(":", 1)[1]
+    for path in ("/api/machines", "/api/now", "/api/layout", "/"):
+        assert get_code(http + path, {"Host": f"evil.example:{port}"}) == 421
+        assert get_code(http + path, {"Host": "hub.example.ts.net:8458"}) == 200    # tailscale serve passes the page's name
+        assert get_code(http + path, {"Host": "hub.example.ts.net"}) == 200
+        assert get_code(http + path, {"Host": "localhost:9999"}) == 200                # an ssh tunnel on another port
+    assert get_code(http + "/", {"Host": "x@127.0.0.1"}) == 421
+    assert get_code(http + "/", {"Host": "127.0.0.1.evil.example"}) == 421
 
 
 def test_a_now_file_on_a_long_interval_stays_live_for_two_intervals(state):

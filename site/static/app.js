@@ -32,7 +32,7 @@ function why(m) {
 }
 const isStale = (m) => m.state === "stale";
 const serverDown = () => { const r = MM.reply(); return !r.ok && r.failedSince != null; };
-const hhmm = (ts) => MM.clock(ts).replace(/:\d\d ET$/, " ET");
+const hhmm = (ts) => MM.shortClock(ts);
 
 // ---- tab bar -----------------------------------------------------------------------------
 function cardPlots(m) {
@@ -49,7 +49,7 @@ function cardPlots(m) {
 }
 function tabs() {
   const rep = MM.reply();
-  const upd = rep.ok ? `Updated ${MM.clock(rep.serverNow)}`
+  const upd = rep.ok ? `Updated ${MM.bareClock(rep.serverNow)}`
     : rep.failedSince ? `<span class="lv-bad">Page server not answering since ${MM.clock(rep.failedSince / 1000)}</span>` : "Loading…";
   let h = `<button class="tab ov" role="tab" data-id="overview" aria-selected="${current === "overview"}"><span class="n">Overview</span><span class="u num">${upd}</span></button>`;
   for (const m of MM.machines) {
@@ -498,7 +498,7 @@ function overview() {
   const on = sel.map((id) => its.find((i) => i.id === id)).filter(Boolean);
   const rep = MM.reply();
   const down = serverDown() ? `<div class="banner downbox"><b>Page server not answering</b> since ${MM.clock(rep.failedSince / 1000)}. The values below are each machine's last report that reached this page; whether the machines are still reporting is not known until the page server answers again.</div>` : "";
-  return `${down}<div class="mview"><aside class="side"><div class="sh">${compactBtn()}<b>All machines</b><span class="muted num">${rep.ok ? MM.clock(rep.serverNow) : ""}</span>${setBtn(OKEY)}</div>${setSlide(OKEY, 0)}${ovSidebar(its, sel)}</aside>
+  return `${down}<div class="mview"><aside class="side"><div class="sh">${compactBtn()}<b>All machines</b><span class="muted num">${rep.ok ? MM.bareClock(rep.serverNow) : ""}</span>${setBtn(OKEY)}</div>${setSlide(OKEY, 0)}${ovSidebar(its, sel)}</aside>
     <section class="right">${on.length ? gridHTML(OKEY, on.map((it) => ({ id: it.id, name: it.name, html: ovPanel(it) })))
       : `<div class="empty">Nothing selected. Click items on the left to compare them across all machines; several can be on at once.</div>`}</section></div>`;
 }

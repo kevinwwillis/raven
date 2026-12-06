@@ -44,7 +44,7 @@ def test_wrong_argument_count_is_refused(monkeypatch, tmp_path):
     assert mm.main(["mm-in.py", "server1", "server2"], io.BytesIO(b'{"ts":1}')) == 2
 
 
-# ---- review 1 (2026-11-05): a stalled collector, huge numbers, timeouts, left-over temp files ----
+# ---- a stalled collector, huge numbers, timeouts, left-over temp files ----
 
 def test_same_or_older_ts_is_refused_and_received_does_not_advance(monkeypatch, tmp_path):
     assert run(monkeypatch, tmp_path, "server2", b'{"ts": 100}') == 0
@@ -84,7 +84,7 @@ def test_read_timeout_is_refused(monkeypatch, tmp_path):
     assert mm.main(["mm-in.py", "server1"], Slow()) == 2
 
 
-# ---- review 2 (2026-11-06): replays judged by boot and uptime, equal ts, non-finite numbers ----
+# ---- replays judged by boot and uptime, equal ts, non-finite numbers ----
 
 def reading(ts, boot="b1", up=100, **extra):
     return json.dumps({"ts": ts, "uptime_s": up, "raw": {"boot": boot}, **extra}).encode()
@@ -278,8 +278,8 @@ def test_stream_over_real_pipes_answers_each_frame_before_the_next(tmp_path):
 
 # ---- the running-processes field of live-now.json ----
 
-# collect_live.py keeps `processes` under PROCS_MAX_BYTES (160 KB) of JSON; the rest of a now file is a few KB (about 5 KB on
-# desktop-1, more on the servers with many disks and threads). MAX_NOW (256 KB) leaves about 96 KB for the rest.
+# The collector keeps `processes` under PROCS_MAX_BYTES (160 KB) of JSON; the rest of a now file is a few KB (about 5 KB on
+# a desktop, more on the servers with many disks and threads). MAX_NOW (256 KB) leaves about 96 KB for the rest.
 PROCS_MAX_BYTES = 160 * 1024
 
 

@@ -760,7 +760,7 @@ def write_atomically(path: str, obj: dict) -> None:
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as fh:
             json.dump(obj, fh, separators=(",", ":"), allow_nan=False)
-        os.chmod(tmp, 0o644)
+        os.chmod(tmp, 0o600)   # holds every process's command line: only root (the pusher) reads it
         os.replace(tmp, path)
     except BaseException:
         try:

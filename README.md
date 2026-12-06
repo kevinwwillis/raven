@@ -96,7 +96,8 @@ same layout.
    pusher/deploy-push.sh <machine> <ssh destination> /var/lib/raven/live.json --start-stream
    ```
 
-   The hub itself needs no key: deploy to it with `--with-collector --start-stream` in one go.
+   The hub itself needs no key when `hub.machine` names its entry in `[[machines]]`: deploy to it with
+   `--with-collector --start-stream` in one go.
 
 Open the page at the address you served it on. A machine shows up within seconds of its first push.
 
@@ -113,9 +114,28 @@ Open the page at the address you served it on. A machine shows up within seconds
 The collector applies these on the machine before anything leaves it; the hub's receiver applies them again to what it
 stores. The page never shows a machine's own host name, only the name you gave it in the config.
 
-What runs as root on each machine: the collector (it reads every process's command line, for the processes panel)
-and the pusher, whose ssh key is `/root/.ssh/mm_push_ed25519`. On the hub, the receiver and the page server run as
-the hub account; if the hub monitors itself, its own collector and pusher run as root like the other machines'.
+Everything else in a command line is sent and shown, so a password or token passed as a program argument shows up in
+the processes panel. Add a `redact` entry for such programs. On the machines the collector's files are readable by root
+only, and on the hub the stored readings by the hub account only.
+
+## Security model
+
+- **Who can see the page:** anyone who can reach it. `tailscale serve` shares it with every device on your tailnet
+  and nothing else; the page has no sign-in of its own. Never use `tailscale funnel` (or any public proxy) for it.
+  The page server answers only to its own addresses (127.0.0.1, localhost and `hub.page_origins`), which stops a web
+  page elsewhere from reading it through a name of its own (DNS rebinding), and accepts changes only from those
+  origins.
+- **What a push key can do:** run the receiver for its own machine name, from the one address it was allowed from,
+  with no shell, port forwarding or terminal (`restrict`). The receiver takes at most 1 MB per reading, checks that it
+  is a JSON object of finite numbers and a newer reading than the last, and can write only that machine's two files.
+- **The hub account** receives the pushes and runs the page server, and the install scripts need it to have
+  passwordless sudo (step 2). A flaw in the receiver or the page server would therefore give an attacker root on the
+  hub; use a hub that holds nothing more valuable than the readings, or remove the sudo rule between installs.
+- **Root on each machine:** the collector (it reads every process's command line, for the processes panel) and the
+  pusher, whose ssh key is `/root/.ssh/mm_push_ed25519`. If the hub monitors itself, its collector and pusher run as
+  root too.
+- **Addresses:** the scripts reach the hub on ssh port 22 at `hub.address` (an IPv4 address or a host name), and a
+  push key is limited to one IPv4 address.
 
 ## How it works
 
@@ -157,11 +177,13 @@ the hub account; if the hub monitors itself, its own collector and pusher run as
 ## Try it without any machines
 
 ```bash
-python3 tools/demo.py /tmp/raven-demo --loop &
-RAVEN_CONFIG=raven.demo.toml MM_STATE_DIR=/tmp/raven-demo MM_NOW_DIR=/tmp/raven-demo python3 site/server.py
+D=$(mktemp -d)
+python3 tools/demo.py "$D" --loop &
+RAVEN_CONFIG=raven.demo.toml MM_STATE_DIR="$D" MM_NOW_DIR="$D" python3 site/server.py
 ```
 
-Then open <http://127.0.0.1:18195>. Press Ctrl-C to stop the page; `kill %1` stops the demo generator. `tools/demo.py` makes up five machines (names, hardware, processes and readings)
+Then open <http://127.0.0.1:18195>. Press Ctrl-C to stop the page; `kill %1` stops the demo generator.
+`tools/demo.py` makes up five machines (names, hardware, processes and readings)
 and runs them through the collector's own code, so the page sees exactly what real machines would send; one of them
 stopped reporting 20 minutes ago, to show a stale machine. It needs psutil installed, and reads nothing from the
 machine it runs on.

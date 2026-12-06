@@ -506,8 +506,29 @@ def same_origin(headers, port=PORT) -> bool:
     return origin.strip().lower().rstrip("/") in own
 
 
+def own_host(headers, port=PORT) -> bool:
+    """False unless the Host header names this page: 127.0.0.1, localhost or [::1] (at any port: an ssh tunnel moves the
+    port), or the host of a PAGE_ORIGINS entry (with or without its port). Refusing other names stops a DNS-rebinding page
+    in the owner's browser from reading the machines' data through a name of its own that points at this server."""
+    host = (headers.get("Host") or "").strip().lower()
+    if not host or any(c in host for c in "@/\\?# "):
+        return False
+    try:
+        name = urllib.parse.urlsplit("//" + host).hostname or ""
+    except ValueError:
+        return False
+    if name in ("127.0.0.1", "localhost", "::1"):
+        return True
+    own = set()
+    for o in PAGE_ORIGINS:
+        u = urllib.parse.urlsplit(o)
+        if u.hostname:
+            own |= {u.netloc.lower(), u.hostname.lower()}
+    return host in own
+
+
 class Handler(http.server.BaseHTTPRequestHandler):
-    server_version = "machine-monitor"
+    server_version = "raven"
     timeout = 15                                   # a client that stalls mid-request is dropped, not kept as a thread
     sys_version = ""
 
@@ -533,6 +554,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
         return self._send(code, json.dumps(obj, separators=(",", ":"), allow_nan=False).encode(), "application/json")
 
     def do_GET(self):
+        if not own_host(self.headers, self.server.server_port):
+            return self._send(421, b"this page answers only to its own address\n", "text/plain; charset=utf-8")
         path, _, query = self.path.split("#", 1)[0].partition("?")
         if path == "/api/machines":
             return self._json(200, snapshot())
@@ -578,6 +601,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return self.do_POST()
         parse, merge = routes[path]
         load, save, reply, limit, what = self.STORES[path]
+        if not own_host(self.headers, self.server.server_port):
+            return self._json(421, {"error": "this page answers only to its own address"})
         if not same_origin(self.headers, self.server.server_port):
             return self._json(403, {"error": f"the {what} can only be changed from this page"})
         ctype = (self.headers.get("Content-Type") or "").split(";", 1)[0].strip().lower()

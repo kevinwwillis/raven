@@ -1,7 +1,7 @@
 // Property tests for the page's grid engine (placeAll, movePanel in static/app.js), run by test_grid_engine.py with node.
 // The engine's block of app.js is loaded on its own, with a stand-in for the stored layout. Random layouts and random
 // moves: no two panels overlap, every panel stays inside the grid, a move never loses or adds a panel, a refused move
-// changes nothing, and in Auto no row or column is left empty. Plus the reference example (2026-11-15): Processes dragged into
+// changes nothing, and in Auto no row or column is left empty. Plus a reference example: Processes dragged into
 // the middle column sends the two middle panels to the third.
 const fs = require("fs"), path = require("path");
 const src = fs.readFileSync(path.join(__dirname, "..", "static", "app.js"), "utf8");

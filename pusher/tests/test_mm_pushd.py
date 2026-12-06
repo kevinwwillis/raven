@@ -25,6 +25,7 @@ def env(monkeypatch, tmp_path):
     monkeypatch.setattr(pd, "INTERVAL_FILE", str(tmp_path / "run" / "interval"))
     monkeypatch.setattr(pd, "POLL", 0.02)
     monkeypatch.setenv("MM_STATE", str(state))
+    monkeypatch.setenv("MM_NOW_DIR", str(state))
     monkeypatch.delenv("MM_SETTINGS", raising=False)
     monkeypatch.setenv("MM_RECEIVER_CMD", f"{shlex.quote(sys.executable)} {shlex.quote(str(RECEIVER))} server2")
     return data, state, tmp_path

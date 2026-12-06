@@ -107,7 +107,7 @@
     m.lastSeen = est.now - (m.age ?? 0);
     const cpu = obj(d.cpu), mem = obj(d.mem), swap = obj(d.swap);
     m.cpu = num(cpu.pct); m.threads = num(cpu.cores); m.cpuTemp = num(cpu.temp_c);
-    m.threadsNow = obj(cpu.threads_pct);   // thread number -> percent busy; empty from a collector older than 2026-11-14
+    m.threadsNow = obj(cpu.threads_pct);   // thread number -> percent busy; empty from a collector that does not report threads
     m.mem_total = num(mem.total) > 0 ? mem.total : null; m.memUsed = num(mem.used);
     m.swap_total = num(swap.total); m.swapUsed = num(swap.used);
     const kindName = { zram: "zram", file: "swap file", partition: "swap partition" };
@@ -295,9 +295,13 @@
   }
   const rate = (b) => (b == null ? "–" : bytes(b) + "/s");
   const fix = (v, d = 0, unit = "") => (v == null ? "–" : v.toFixed(d) + unit);
-  const tz = { timeZone: "America/New_York", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false };
-  const clock = (ts) => new Date(ts * 1000).toLocaleTimeString("en-US", tz) + " ET";
-  const dayClock = (ts) => new Date(ts * 1000).toLocaleString("en-US", { ...tz, month: "short", day: "numeric", second: undefined }) + " ET";
+  // Times in the viewer's own time zone and clock style (12- or 24-hour, from the browser's language), with the zone's
+  // short name ("7:37:41 PM EST"), so a page opened from another time zone never shows times in the wrong zone.
+  const T = { hour: "numeric", minute: "2-digit", second: "2-digit", timeZoneName: "short" };
+  const clock = (ts) => new Date(ts * 1000).toLocaleTimeString(undefined, T);
+  const bareClock = (ts) => new Date(ts * 1000).toLocaleTimeString(undefined, { ...T, timeZoneName: undefined });   // tight spots
+  const shortClock = (ts) => new Date(ts * 1000).toLocaleTimeString(undefined, { ...T, second: undefined });
+  const dayClock = (ts) => new Date(ts * 1000).toLocaleString(undefined, { ...T, second: undefined, month: "short", day: "numeric" });
   function duration(s) {
     if (s == null) return "–";
     const d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), mi = Math.floor((s % 3600) / 60);
@@ -352,6 +356,6 @@
     hub: esc(CONFIG.hub, 40), hubText: String(CONFIG.hub).slice(0, 40), ids: MACHINES.map(([i]) => i), info: (id) => INFO[id] || { id, label: id, away_note: "", color: 0 },
     N, STEP, onTick: (f) => subs.push(f), start: () => { poll().then(() => { schedule(); return pollNow(); }).then(scheduleNow); }, now, get builtNow() { return builtNow ?? now(); },
     reply: () => { const r = lastReply && newest(); return { ok: failedSince == null && lastReply != null, failedSince, failure, at: r && r.at, serverNow: r && r.serverNow }; },
-    status, lv, pct, swapPcts, bytes, mem, rate, fix, clock, dayClock, duration, ago, chart, last, esc, route,
+    status, lv, pct, swapPcts, bytes, mem, rate, fix, clock, bareClock, shortClock, dayClock, duration, ago, chart, last, esc, route,
   };
 })();
