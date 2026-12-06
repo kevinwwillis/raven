@@ -1,0 +1,436 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Machines</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="base.css">
+<style>
+  /* ---- tab bar, on every view ---- */
+  :root { --m0: #60a5fa; --m1: #f472b6; --m2: #34d399; --m3: #fbbf24; --m4: #a78bfa; }
+  .bar-top { position: sticky; top: 0; z-index: 10; background: #0c0e12f2; backdrop-filter: blur(6px); border-bottom: 1px solid var(--line); padding: 8px 12px; }
+  .tabs { display: grid; grid-template-columns: 130px repeat(5, minmax(0, 1fr)); gap: 8px; }
+  .tab { background: var(--panel); border: 1px solid var(--line); border-radius: 9px; padding: 7px 9px; cursor: pointer; text-align: left; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+  .tab:hover { border-color: #3b4452; }
+  .tab[aria-selected="true"] { border-color: var(--text); box-shadow: inset 0 -3px 0 var(--text); }
+  .tab .n { display: flex; gap: 6px; align-items: center; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tab .n .sw { width: 10px; height: 3px; border-radius: 2px; flex: none; }
+  .tab .n .up { margin-left: auto; font-weight: 400; color: var(--faint); font-size: 11px; }
+  .tab.ov { justify-content: center; }
+  .tab.ov .n { font-size: 15px; }
+  .tab.ov .u { color: var(--muted); font-size: 11px; }
+  .mb { display: grid; grid-template-columns: 32px 1fr 44px; gap: 5px; align-items: center; font-size: 11px; color: var(--muted); }
+  .mb .meter { height: 5px; background: #ffffff10; border-radius: 3px; overflow: hidden; }
+  .mb .meter > i { display: block; height: 100%; }
+  .mb .x { text-align: right; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mb .x.lv-warn { color: var(--warn); } .mb .x.lv-bad { color: var(--bad); }   /* a warning color wins over the plain value color */
+  .tab .dn { font-size: 12px; color: var(--down); padding: 6px 0; }
+  /* a machine's card: small plots of the items selected on its tab */
+  .tab .cnone { font-size: 11.5px; color: var(--faint); padding: 6px 0; }
+  .tab .cA { display: grid; gap: 4px; grid-template-columns: repeat(auto-fit, minmax(52px, 1fr)); }   /* wraps before a label gets squeezed */
+  .tab.stale .cA { opacity: .45; }   /* no current report: its last plots, grayed */
+  .tab .cmore { font-size: 10.5px; color: var(--faint); align-self: center; }
+  .tab .cA .ci { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+  .tab .cA .cl { display: flex; gap: 3px; font-size: 10.5px; color: var(--muted); white-space: nowrap; overflow: hidden; }
+  .tab .cA .cl > span { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .tab .cA .cl b { margin-left: auto; color: var(--text); font-size: 11px; flex: none; }
+  .tab .cA .cs { display: block; height: 28px; background: #0c0e12; border-radius: 4px; overflow: hidden; }
+  .tab .cmeter { display: flex; align-items: center; height: 100%; padding: 0 4px; }
+  .tab .cmeter .meter { flex: 1; height: 6px; }
+  main { padding: 12px; }
+  .mh { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: baseline; margin-bottom: 10px; }
+  .mh h1 { margin: 0; font-size: 22px; }
+  .mh .spec { color: var(--muted); font-size: 13px; }
+  .banner { border-radius: 10px; padding: 14px; margin-bottom: 12px; font-size: 15px; }
+  .banner b { font-size: 18px; }
+
+  /* ---- a machine's tab ---- */
+  body.full { height: 100vh; display: flex; flex-direction: column; padding-bottom: 0; }
+  body.full .bar-top { position: static; flex: none; }
+  body.full main.mtab { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+  .mtab .banner { flex: none; margin: 0; }
+  .mtab .mview { flex: 1; min-height: 0; display: grid; grid-template-columns: 330px minmax(0, 1fr); gap: 12px; }
+  .mtab .side { overflow-y: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 6px; }
+  .mtab .sh { display: flex; align-items: baseline; gap: 10px; padding: 6px 8px 8px; }
+  .mtab .sh b { font-size: 18px; }
+  .mtab .sg { color: var(--faint); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; padding: 10px 8px 4px; }
+  .mtab .row { width: 100%; display: grid; grid-template-columns: 20px 86px minmax(0, 1fr) auto; gap: 8px; align-items: center; text-align: left; background: none; border: 1px solid transparent; border-radius: 8px; padding: 6px; cursor: pointer; }
+  .mtab .row:hover { background: #ffffff08; }
+  .mtab .row.on { background: #60a5fa14; border-color: #60a5fa66; }
+  .mtab .row .cb { width: 18px; height: 18px; border-radius: 4px; border: 2px solid #5d6574; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 800; }
+  .mtab .row.on .cb { background: #3b82f6; border-color: #3b82f6; color: #fff; }
+  .mtab .row .sp { height: 40px; background: #0c0e12; border-radius: 5px; overflow: hidden; display: block; }
+  .mtab .row .spx { display: flex; align-items: center; height: 100%; padding: 0 6px; }
+  .mtab .meter { height: 8px; background: #ffffff10; border-radius: 4px; overflow: hidden; }
+  .mtab .meter > i { display: block; height: 100%; border-radius: 4px; }
+  .mtab .row .spx .meter { flex: 1; height: 8px; }
+  .mtab .row .tx { display: flex; flex-direction: column; min-width: 0; }
+  .mtab .row .nm { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mtab .row .nm.nm2 { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 1.2; }   /* a GPU's index · model may take two lines */
+  .mtab .row .sb { font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mtab .row .bg { font-weight: 700; font-size: 15px; }
+  /* the panel area never scrolls on the PC: the grid fills it, and a "No room" line takes only its own line */
+  .mtab .right { min-height: 0; overflow: hidden; overflow-anchor: none; display: flex; flex-direction: column; gap: 6px; }
+  .mtab .empty { height: 100%; display: flex; align-items: center; justify-content: center; color: var(--muted); border: 1px dashed var(--line); border-radius: 10px; font-size: 15px; padding: 20px; text-align: center; }
+  .mtab .gridA { display: grid; gap: 10px; flex: 1 1 auto; min-height: 0; position: relative; }   /* the size picker is placed over it */
+  .mtab .dp { overflow-anchor: none; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 8px; height: 100%; position: relative; overflow: auto; container-type: inline-size; }   /* a tile never spills: it scrolls inside */
+  .mtab .dh { display: flex; flex-direction: column; gap: 4px; }
+  .mtab .dh.ovh { flex-direction: row; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; padding-right: 22px; }   /* an Overview panel: one line, close button in the corner */
+  .mtab .dh .dt { display: flex; align-items: center; gap: 8px; min-width: 0; }   /* the name, then the close button and Plots menu at the right */
+  .mtab .dh b { font-size: 17px; }
+  .mtab .dh .dn2 { min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }   /* a long name gives way; its full text is the tooltip */
+  .mtab .dh .ht { color: #fde68a; font-size: 12px; }
+  .mtab .dh .ht:empty, .mtab .dh .ht:not(:empty) + .muted { display: none; }   /* while hovering, the time replaces "last hour" */
+  .mtab .dh .sw { width: 12px; height: 4px; border-radius: 2px; align-self: center; }
+  /* the panel's top right: its close button, then the Plots menu to its right */
+  .mtab .dtools { margin-left: auto; display: flex; align-items: center; gap: 4px; flex: none; }
+  .mtab .pmenu-w { position: relative; }
+  .mtab .pmenu-b { font-size: 12px; padding: 2px 8px; border-radius: 6px; border: 1px solid var(--line); background: #151a21; color: var(--muted); cursor: pointer; white-space: nowrap; }
+  .mtab .pmenu-b.on, .mtab .pmenu-b:hover { color: var(--text); border-color: #60a5fa; }
+  .mtab .pmenu { position: absolute; right: 0; top: calc(100% + 4px); z-index: 20; min-width: 180px; background: #151a21; border: 1px solid #3b4452; border-radius: 8px; padding: 5px; box-shadow: 0 8px 24px #000a; display: flex; flex-direction: column; }
+  .mtab .pmi { display: flex; gap: 8px; align-items: center; text-align: left; background: none; border: 0; color: var(--text); font-size: 13px; padding: 6px; border-radius: 5px; cursor: pointer; white-space: nowrap; }
+  .mtab .pmi:hover { background: #ffffff0d; }
+  .mtab .pmi .cb { width: 16px; height: 16px; border-radius: 4px; border: 2px solid #5d6574; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 800; flex: none; }
+  .mtab .pmi[aria-checked="true"] .cb { background: #3b82f6; border-color: #3b82f6; color: #fff; }
+  .mtab .pmi.rs { color: var(--muted); border-top: 1px solid var(--line); border-radius: 0; margin-top: 3px; padding-top: 8px; }
+  /* the divider between two parts: drag it, double-click to share evenly */
+  .mtab .dvd { flex: none; height: 9px; margin: 1px 0; cursor: row-resize; position: relative; touch-action: none; border-radius: 4px; }
+  .mtab .dvd::after { content: ""; position: absolute; left: 50%; top: 3px; width: 46px; height: 3px; margin-left: -23px; border-radius: 2px; background: #3b4452; }
+  .mtab .dvd:hover, .mtab .dvd.on, .mtab .dvd:focus-visible { background: #60a5fa14; outline: none; }
+  .mtab .dvd:focus-visible::after { background: #60a5fa; }
+  .mtab .dvd:hover::after, .mtab .dvd.on::after { background: #60a5fa; width: 80px; margin-left: -40px; }
+  .mtab .db.parts.sbs .dvd { height: auto; width: 9px; margin: 0 1px; cursor: col-resize; }
+  .mtab .db.parts.sbs .dvd::after { left: 3px; top: 50%; width: 3px; height: 46px; margin: -23px 0 0 0; }
+  .mtab .db.parts.sbs .dvd:hover::after, .mtab .db.parts.sbs .dvd.on::after { width: 3px; height: 80px; margin: -40px 0 0 0; }
+  .mtab .facts { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 12.5px; }
+  .mtab .dh .facts { max-height: 50px; overflow: hidden; }   /* at most two lines (each 23 px, gap 4 px), so a live value never changes the plots' space; all facts are in the tooltip */
+  .mtab .facts div { display: flex; gap: 6px; align-items: baseline; min-width: 0; max-width: 100%; }
+  .mtab .facts b { min-width: 0; overflow-wrap: anywhere; }   /* a long unbroken value (a mount, a model) wraps inside the tile */
+  .mtab .facts span { color: var(--muted); flex: none; white-space: nowrap; }
+  .mtab .db { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+  .mtab .pb { flex: 1 1 0; display: flex; flex-direction: column; }   /* min-height auto: a plot block never shrinks below its label and plot */
+  .mtab .pl { display: flex; flex-wrap: wrap; gap: 2px 14px; align-items: baseline; font-size: 12px; color: var(--muted); }
+  .mtab .pl .pn { color: var(--text); font-weight: 600; font-size: 12.5px; }
+  .mtab .pl .st i { display: inline-block; width: 10px; height: 3px; vertical-align: middle; margin-right: 4px; border-radius: 2px; }
+  .mtab .pl .st b { color: var(--text); }
+  .mtab .pl .mm { color: var(--faint); }
+  .mtab .pv { flex: 1; min-height: 48px; position: relative; background: #0f1217; border-radius: 6px; }
+  .mtab [data-plot] { touch-action: pan-y; }   /* a sideways drag moves the time cursor; an up-down drag still scrolls */
+  /* the hover readout sits over the plot's top right, so showing it never moves the layout */
+  .mtab .pv .ro { position: absolute; top: 2px; right: 4px; max-width: calc(100% - 8px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 11.5px; color: #fde68a; background: #0f1217e6; padding: 0 4px; border-radius: 3px; pointer-events: none; z-index: 2; }
+  .mtab .pv .ro:empty { display: none; }
+  .mtab .pv .since, .mtab .mpv .since { position: absolute; bottom: 2px; left: 4px; font-size: 10.5px; color: var(--muted); background: #0f1217d9; padding: 0 3px; border-radius: 3px; pointer-events: none; }
+  .mtab [data-plot] .xh { display: none; position: absolute; top: 0; bottom: 0; width: 1px; background: #fde68a99; pointer-events: none; }
+  .mtab .pv .ymax { position: absolute; top: 2px; left: 4px; font-size: 10.5px; color: var(--faint); background: #0f1217d9; padding: 0 3px; border-radius: 3px; pointer-events: none; }
+  .mtab .sub { color: var(--muted); font-size: 12px; }
+  .mtab .comp { display: flex; height: 14px; border-radius: 4px; overflow: hidden; }
+  .mtab .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--muted); }
+  .mtab .legend i { display: inline-block; width: 10px; height: 10px; vertical-align: middle; margin-right: 4px; border-radius: 2px; }
+  .mtab .db.parts { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 0; }   /* the dividers are the gaps */
+  .mtab .db.parts.sbs { flex-direction: row; }   /* a wide, short panel: its plots side by side */
+  .mtab .part { flex: 1 1 0; min-height: 40px; min-width: 0; display: flex; flex-direction: column; overflow: hidden; }
+    .mtab .db.parts.sbs .part { min-width: 0; }
+  .mtab .part > .pb { flex: 1; min-height: 0; }
+  /* each current value always shows: the min and max give way first, then the plot's name; a line wraps only for values */
+  .mtab .part { container-type: inline-size; }
+  .mtab .part .pl { flex-wrap: nowrap; overflow: hidden; gap: 0 10px; }   /* the name, then the readings' own column */
+  .mtab .pl .sts { display: flex; flex-wrap: wrap; gap: 1px 12px; min-width: 0; }   /* a wrapped reading starts under the first one */
+  .mtab .pl .sts .st { white-space: nowrap; }
+  @container (max-width: 360px) { .mtab .part .pl .mm { display: none; } }
+  @container (max-width: 130px) { .mtab .part .pl { font-size: 10.5px; gap: 0 6px; } .mtab .part .pl .pn { font-size: 11px; } .mtab .part .pv .ymax { font-size: 9.5px; } }   /* a narrow plot's label shrinks so its value fits */   /* a narrow plot: no min and max, so the values fit */
+  /* a long name wraps to a second line rather than being cut; a reading too wide for its column puts its min and max
+     under its value; nothing is cut in the middle of a number */
+  .mtab .part .pl .pn { flex: none; max-width: 45%; min-width: 2.5em; overflow: hidden; line-height: 1.25; }   /* wraps at spaces only */
+  .mtab .part .pl .st { display: flex; flex-wrap: wrap; gap: 0 5px; align-items: baseline; min-width: 0; max-width: 100%; flex: 0 1 auto; }
+  .mtab .part .pl .st .sv, .mtab .part .pl .st .mm { flex: none; white-space: nowrap; }
+  .mtab .part .pl .st .sv.wr { flex: 0 1 auto; min-width: 0; white-space: normal; }   /* a name of several words (a GPU's index · model, "largest total") may break between them; its value stays whole */
+  .mtab .part .pl .st .sv.wr b, .mtab .part .pl .st .sv.wr .gf { white-space: nowrap; }   /* the color mark stays with the GPU's index */
+  @container (max-width: 130px) { .mtab .part .pl .gm { display: none; } }   /* a narrow plot: the GPU's index only; the panel's facts and hover name the model */
+  .mtab .part .pl > .mm { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .mtab .threads { overflow: hidden; }
+  .mtab .threads.scroll { overflow-y: auto; }   /* too many threads for 18 px rows: scroll, never cut off */
+  .mtab .threads.tiny .th span { display: none; }
+  .mtab .part .pv { min-height: 24px; }
+  .mtab .threads { flex: 1; min-height: 0; display: grid; gap: 3px; margin-top: 4px; }
+  .mtab .th { position: relative; min-height: 18px; background: #0f1217; border-radius: 4px; overflow: hidden; }
+  .mtab .th span { position: absolute; top: 1px; left: 4px; font-size: 10px; color: var(--faint); z-index: 1; }
+  .mtab .space { display: flex; flex-direction: column; gap: 6px; overflow: auto; min-height: 0; }
+  .mtab .sr { display: grid; grid-template-columns: minmax(0, 1.2fr) 44px minmax(60px, 2fr) 92px; gap: 10px; align-items: center; font-size: 13px; }
+  .mtab .sr .mt { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mtab .sr .pc { text-align: right; font-weight: 700; }
+  .mtab .sr .meter { height: 8px; }
+  .mtab .sr .fr { color: var(--muted); text-align: right; font-size: 12px; }
+  /* ---- Overview: a small plot per machine or GPU; the frame is the machine tab's ---- */
+  .mtab .multi { flex: 1; display: grid; gap: 6px; grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr)); grid-auto-rows: minmax(70px, 1fr); }   /* columns from the panel's own width */
+  .mtab .mp { background: #0f1217; border-radius: 6px; padding: 4px 6px; display: flex; flex-direction: column; min-height: 0; min-width: 0; cursor: pointer; }
+  .mtab .mp:hover { outline: 1px solid #ffffff22; }
+  .mtab .mp:focus-visible, .mtab .sr4:focus-visible { outline: 2px solid #60a5fa; outline-offset: 1px; }
+  .mtab .stl { flex: none; font-size: 10.5px; color: var(--down); border: 1px solid #4b5260; border-radius: 3px; padding: 0 3px; }
+  .mtab .ns { color: var(--faint); }
+  .mtab .mpl { display: flex; align-items: center; gap: 6px; font-size: 12px; white-space: nowrap; overflow: hidden; }
+  .mtab .mps { font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin: -1px 0 1px 12px; }   /* the model or detail, under the name */
+  .mtab .mpl .mv { margin-left: auto; font-size: 14px; flex: none; }
+  .mtab .mpl > b:not(.mv) { min-width: 0; overflow: hidden; text-overflow: ellipsis; }   /* the name gives way, never the value */
+  .mtab .mpl .ro { margin-left: auto; color: #fde68a; flex: none; font-size: 14px; font-weight: 700; }
+  .mtab .mpl .ro:empty, .mtab .mpl .ro:not(:empty) + .mv { display: none; }   /* while hovering, the value at the cursor replaces the current one */
+  .mtab .mpv { flex: 1; min-height: 30px; position: relative; }
+  .mtab .mpx { display: flex; align-items: center; justify-content: center; color: var(--faint); font-size: 12px; border: 1px dashed var(--line); border-radius: 4px; }
+  .mtab .sr4 { display: grid; grid-template-columns: 110px minmax(0, 1.2fr) 44px minmax(60px, 2fr) 92px; gap: 10px; align-items: center; font-size: 13px; cursor: pointer; }
+  .mtab .sr4 .mn { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mtab .sr4 .mt { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mtab .sr4 .pc { text-align: right; font-weight: 700; }
+  .mtab .sr4 .fr { color: var(--muted); text-align: right; font-size: 12px; }
+  /* a narrow tile: disk rows drop the meter (machine tab) or the meter and free space (Overview), so the mount stays readable */
+  @container (max-width: 420px) {
+    .mtab .sr { grid-template-columns: minmax(0, 1fr) 44px 80px; } .mtab .sr > .meter, .mtab .sr > .unavail { display: none; }
+    .mtab .sr4 { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) 44px; } .mtab .sr4 > :nth-child(n+4) { display: none; }
+  }
+  /* phone and an unfolded foldable phone: the left column on top (scrolls on its own), the grid below at natural height */
+  @media (max-width: 900px) {
+    body.full { height: auto; display: block; }
+    .tab .mb.opt, .tab .n .up { display: none; }   /* Swap and GPU lines and uptime leave the tab bar below 900 px */
+    .mtab .dp { overflow: visible; }
+    .mtab .mview { display: flex; flex-direction: column; }
+    .mtab .side { max-height: 44vh; }
+    .mtab .dh .facts { max-height: none; }
+    .mtab .right { overflow: visible; display: block; }
+    .mtab .gridA { grid-template-columns: 1fr !important; grid-template-rows: none !important; grid-auto-rows: auto !important; height: auto; }
+    .mtab .dp { height: auto; }
+    .mtab .pb { flex: none; }   /* natural height: a plot block never spills on the phone */
+    .mtab .db.parts { flex: none; }
+    .mtab .db.parts .part { flex: none !important; height: 140px; margin-bottom: 10px; }
+    .mtab .dvd { display: none; }
+    .mtab .db.parts .part[data-part=threads] { height: auto; }
+    .mtab .threads { flex: none; }
+    .mtab .th { height: 30px; }
+    .mtab .pv { min-height: 106px; }
+  }
+  @media (max-width: 1000px) { .tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  @media (max-width: 700px) {
+    .bar-top { padding: 6px 8px; }
+    .tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
+    .tab { padding: 5px 6px; }
+    .tab .n { font-size: 13px; }
+    .mb { grid-template-columns: 26px 1fr 30px; font-size: 10px; }
+    .tab .cA { grid-template-columns: repeat(2, minmax(0, 1fr)); }   /* a phone card: two small plots across */
+    .tab .cA .cs { height: 20px; }
+    main { padding: 8px; }
+    .mtab .multi { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 84px; }   /* at most 2 small plots across */
+    .mtab .sr4 { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) 44px; }
+    .mtab .sr4 > :nth-child(n+4) { display: none; }   /* the mount stays, so each row says which disk */
+  }
+
+  /* ---- Settings button and modal ---- */
+  body.full .bar-top { position: relative; }   /* the settings button is placed inside the bar */
+  .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .setbtn { position: absolute; width: 32px; height: 30px; display: inline-flex; align-items: center; justify-content: center; color: var(--muted); background: transparent; border: 1px solid transparent; border-radius: 8px; cursor: pointer; z-index: 1; }
+  .setbtn:hover, .setbtn:focus-visible { color: var(--text); background: #ffffff10; border-color: var(--line); }
+  .setdlg { width: calc(100vw - 32px); max-width: none; max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); margin: auto; padding: 0; color: var(--text); background: var(--bg, #0c0e12); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 20px 60px #000a; }
+  .setdlg::backdrop { background: #000a; }
+  .setdlg .dh { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: inherit; z-index: 1; }
+  .setdlg h2 { margin: 0; font-size: 18px; }
+  .setdlg .saved { color: var(--good, #34d399); font-size: 13px; opacity: 0; transition: opacity .3s; }
+  .setdlg .saved.on { opacity: 1; }
+  .setdlg .x { margin-left: auto; width: 32px; height: 32px; border-radius: 8px; background: transparent; color: var(--muted); border: 1px solid var(--line); cursor: pointer; font-size: 15px; }
+  .setdlg .x:hover { color: var(--text); }
+  .setdlg .grp { padding: 14px 16px 16px; }
+  .setdlg h3 { margin: 0 0 4px; font-size: 15px; }
+  .setdlg .lead { margin: 0 0 14px; color: var(--muted); font-size: 13px; }
+  .setdlg .err { margin: 0 0 12px; font-size: 13px; }
+  .setdlg .lbl { font-weight: 700; }
+  .setdlg .st { font-size: 12px; color: var(--muted); }
+  .setdlg .st.wait { color: var(--warn); }
+  .setdlg .foot { margin-top: 14px; display: flex; justify-content: flex-end; }
+  .setdlg .reset, .setdlg .retry { background: transparent; color: var(--muted); border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; cursor: pointer; font: inherit; font-size: 13px; }
+  .setdlg .reset:hover, .setdlg .retry:hover { color: var(--text); }
+  .setdlg .defrow, .setdlg .mrow { display: grid; grid-template-columns: 170px 130px minmax(240px, 1fr) minmax(200px, 0.8fr); gap: 6px 16px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .setdlg .defrow { grid-template-columns: 170px minmax(240px, 1fr); border-bottom: 2px solid var(--line); padding-bottom: 14px; }
+  .setdlg .sw { display: grid; grid-template-columns: 1fr 52px; gap: 12px; align-items: center; }
+  .setdlg .own { display: inline-flex; gap: 6px; align-items: center; font-size: 13px; color: var(--muted); cursor: pointer; }
+  .setdlg .sld { position: relative; padding-bottom: 14px; }
+  .setdlg .sld input { width: 100%; accent-color: var(--text); margin: 0; }
+  .setdlg .sld .ticks { position: absolute; left: 8px; right: 8px; bottom: 0; height: 12px; font-size: 10px; color: var(--faint); }
+  .setdlg .sld .ticks i { position: absolute; transform: translateX(-50%); font-style: normal; }
+  .setdlg .sld.dis { opacity: .45; }
+  .setdlg .sv { text-align: right; }
+  @media (max-width: 900px) {
+    .setdlg { width: calc(100vw - 16px); max-height: calc(100vh - 16px); max-height: calc(100dvh - 16px); }
+    .setdlg .defrow, .setdlg .mrow { grid-template-columns: 1fr auto; }
+    .setdlg .mrow .sw, .setdlg .defrow .sw, .setdlg .mrow .st { grid-column: 1 / -1; }
+  }
+  /* panel size: the corner grip and its size grid */
+  .mtab .cgrip { position: absolute; right: 2px; bottom: 2px; z-index: 5; width: 22px; height: 22px; border: 0; background: none; color: #4b5563; cursor: nwse-resize; font-size: 15px; line-height: 1; touch-action: none; padding: 0; }
+  .mtab .dp:hover .cgrip, .mtab .cgrip:focus-visible, .mtab .cgrip[aria-expanded="true"] { color: #93c5fd; }
+  @media (hover: none) { .mtab .cgrip { color: #64748b; } }
+  .mtab .szpop { position: absolute; right: 6px; bottom: 28px; z-index: 30; background: #151a21; border: 1px solid #3b4452; border-radius: 8px; padding: 8px; box-shadow: 0 8px 24px #000a; }
+  .mtab .szpop .sgt { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+  .mtab .sgg { display: grid; grid-template-columns: repeat(2, 34px); grid-auto-rows: 34px; gap: 4px; }
+  .mtab .sgc { border: 1px solid #3b4452; border-radius: 5px; background: #0f1217; cursor: pointer; padding: 0; }
+  .mtab .sgc.on { background: #3b82f6; border-color: #60a5fa; }
+  .mtab .sgl { margin-top: 6px; font-size: 12px; color: var(--text); text-align: center; white-space: nowrap; }
+  .mtab .sgl.bad { color: var(--bad); }
+  /* dragging: where the panel lands, and a ghost where each panel it covers goes */
+  .droplayer { position: fixed; inset: 0; pointer-events: none; z-index: 60; }
+  .droplayer > div { position: absolute; box-sizing: border-box; border-radius: 10px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font: 13px system-ui, sans-serif; }
+  .landbox { border: 2px dashed #60a5fa; background: #60a5fa1f; color: #dbeafe; }
+  .landbox span { background: #1d4ed8; color: #fff; padding: 3px 10px; border-radius: 6px; font-weight: 700; }
+  .landbox.bad { border-color: #f87171; background: #f871711f; }
+  .landbox.bad span { background: #b91c1c; }
+  .movebox { border: 2px dashed #a78bfa; background: #1e1338f2; color: #ede9fe; }
+  .movebox b { font-size: 16px; }
+  .movebox span { color: #c4b5fd; font-size: 12px; }
+  .mtab .gridA > .dp.moving { opacity: .3; }
+  .mtab .gridA > .dp { transition: transform .18s ease-out, opacity .18s; }
+  .mtab .gridA > .dp.sliding { opacity: .45; outline: 2px dashed #a78bfa; outline-offset: -2px; z-index: 5; }
+  body.panel-dragging .mtab .gridA > .dp.dragsrc { opacity: 0; }
+  @media (max-width: 900px) { body.panel-dragging .mtab .gridA > .dp.dragsrc { opacity: .35; } }
+  .mtab .gridout { padding: 8px 2px; color: var(--warn); }
+  /* drag a panel by its title onto another to swap them */
+  .mtab .gridA > .dp > .dh { cursor: grab; touch-action: none; }
+  .mtab .gridA > .dp > .dh button, .mtab .gridA > .dp > .dh .facts { cursor: auto; }
+  body.panel-dragging, body.panel-dragging * { cursor: grabbing !important; user-select: none; }
+  .mtab .dp.dragsrc { opacity: .35; }
+  .mtab .dp.droptgt { outline: 2px solid #60a5fa; outline-offset: -2px; }
+  .mtab .dp.droptgt::after { content: "⇄ Swap"; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: #60a5fa22; color: #dbeafe; font: 700 22px system-ui; z-index: 6; border-radius: 10px; }
+  .mtab .dp.ghost { position: fixed; z-index: 70; pointer-events: none; transform: scale(.5); transform-origin: 0 0; opacity: .85; box-shadow: 0 20px 50px #000; border: 2px solid #60a5fa; overflow: hidden; }
+  /* one panel per row up to 900 px (an unfolded foldable phone included): a size only changes the height; the Processes panel gets a
+     fixed height so its tables scroll inside it */
+  @media (max-width: 900px) {
+    .mtab .gridA > .dp { grid-column: auto !important; grid-row: auto !important; }
+    .mtab .gridA > .dp:not([data-h="1"]) { min-height: 640px; }
+    .mtab .gridA > .dp[data-item="procs"] { height: 520px; } .mtab .gridA > .dp[data-item="procs"]:not([data-h="1"]) { height: 860px; }
+  }
+  @media (max-width: 700px) { .mtab .pt .c-rss, .mtab .pt th[data-psort="cpu|rss"] { display: none; } }
+  /* the running processes */
+  .mtab .pp { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
+  .mtab .psec { display: flex; flex-direction: column; min-height: 0; border: 1px solid var(--line); border-radius: 8px; background: #0f1217; }
+  .mtab .psec.gs { flex: 0 1 auto; max-height: 40%; } .mtab .psec.cs { flex: 1; }
+  .mtab .psh { display: flex; align-items: baseline; gap: 10px; padding: 6px 10px; border-bottom: 1px solid var(--line); font-size: 13px; }
+  .mtab .psh span { color: var(--muted); font-size: 12px; }
+  .mtab .ptw { flex: 1; min-height: 0; overflow: auto; gap: 0; }
+  .mtab .pt { width: 100%; border-collapse: collapse; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+  .mtab .pt th { position: sticky; top: 0; z-index: 1; background: #151a21; text-align: right; color: var(--muted); font-weight: 600; padding: 5px 7px; cursor: pointer; white-space: nowrap; border-bottom: 1px solid var(--line); user-select: none; }
+  .mtab .pt th:hover, .mtab .pt th.on, .mtab .pt th:focus-visible { color: var(--text); }
+  .mtab .pt th.l, .mtab .pt td.l { text-align: left; }
+  .mtab .pt td { padding: 2px 7px; text-align: right; white-space: nowrap; border-bottom: 1px solid #ffffff08; }
+  .mtab .pt td.cmd { max-width: 0; width: 100%; overflow: hidden; text-overflow: ellipsis; color: #cbd5e1; }
+  .mtab .pt tr:hover td { background: #ffffff0a; }
+  .mtab .pt .bar { display: inline-block; width: 34px; height: 6px; margin-right: 6px; background: #ffffff10; border-radius: 3px; overflow: hidden; vertical-align: middle; }
+  .mtab .pt .bar > i { display: block; height: 100%; background: var(--cpu); }
+  .mtab .pt .bar.g > i { background: var(--gpu); }
+  /* the full command of a process, styled like the plots' hover readout */
+  .cmdpop { position: fixed; z-index: 90; max-height: calc(100vh - 16px); overflow: hidden; pointer-events: none; background: #0f1217f2; border: 1px solid #3b4452; border-radius: 6px; padding: 6px 9px; box-shadow: 0 8px 24px #000a; font: 12px system-ui, sans-serif; color: #e5e7eb; }
+  .cmdpop .cph { color: #9ca3af; font-size: 11.5px; margin-bottom: 3px; display: flex; gap: 8px; }
+  .cmdpop .cpe { color: #fde68a; }
+  .cmdpop .cpc { font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; color: #fde68a; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .mtab .pt tr.cpon td { background: #fde68a1f; }   /* the row the pop-up describes (the pop-up's own yellow) */
+  .mtab .pt tr.cpon td:first-child { box-shadow: inset 3px 0 0 #fde68a; }
+  .cmdpop .cpn { color: #9ca3af; font-size: 11.5px; margin-top: 3px; }
+  .mtab .pt td.c-user { color: #93c5fd; max-width: 110px; overflow: hidden; text-overflow: ellipsis; }
+  .mtab .psb { background: none; border: 1px solid var(--line); border-radius: 6px; color: var(--muted); cursor: pointer; font-size: 14px; line-height: 1; padding: 2px 7px; }
+  .mtab .psb:hover, .mtab .psb.on { color: var(--text); border-color: #60a5fa; }
+  .mtab .psearch { flex: none; width: 100%; box-sizing: border-box; padding: 6px 9px; border-radius: 7px; border: 1px solid var(--line); background: #0f1217; color: var(--text); font: inherit; font-size: 13px; }
+  @container (max-width: 640px) {
+    .mtab .pt .c-mem, .mtab .pt .c-age, .mtab .pt .c-state, .mtab .pt .c-threads, .mtab .pt th[data-psort="cpu|mem"], .mtab .pt th[data-psort="cpu|age"],
+    .mtab .pt th[data-psort="cpu|state"], .mtab .pt th[data-psort="cpu|threads"], .mtab .pt th[data-psort="gpu|cpu"], .mtab .pt td.c-cpu:nth-last-child(2) { display: none; }
+  }
+  /* the compact left panel */
+  .mtab .cmpb { background: none; border: 1px solid var(--line); border-radius: 6px; color: var(--muted); cursor: pointer; font-size: 13px; padding: 1px 7px; align-self: center; }
+  .mtab .cmpb:hover { color: var(--text); border-color: #60a5fa; }
+  body.compact .mtab .mview { grid-template-columns: 165px minmax(0, 1fr); }
+  body.compact .mtab .side { padding: 4px; }
+  body.compact .mtab .sh { flex-wrap: wrap; gap: 4px 6px; padding: 4px 4px 6px; }
+  body.compact .mtab .sh b { font-size: 14px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+  body.compact .mtab .sh .muted { display: none; }
+  body.compact .mtab .sg { padding: 7px 4px 2px; font-size: 10px; }
+  body.compact .mtab .row { position: relative; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "tx bg"; gap: 2px 6px; padding: 4px 5px; min-height: 36px; overflow: hidden; }
+  body.compact .mtab .row .cb, body.compact .mtab .row .sb { display: none; }
+  body.compact .mtab .row .sp { position: absolute; inset: 0; height: auto; opacity: .55; background: transparent; border-radius: 8px; }
+  body.compact .mtab .row .sp svg { height: 100% !important; width: 100%; }
+  body.compact .mtab .row .tx { grid-area: tx; } body.compact .mtab .row .bg { grid-area: bg; font-size: 13px; align-self: center; }
+  body.compact .mtab .row .tx, body.compact .mtab .row .bg { position: relative; z-index: 1; text-shadow: 0 0 4px #000, 0 0 2px #000; }
+  body.compact .mtab .row .nm { font-size: 12.5px; }
+  @media (max-width: 700px) { body.compact .mtab .mview { grid-template-columns: 1fr; } }
+  /* settings slide-out */
+  /* ---- the settings button where Clear was, and the slide-out under the side panel's header ---- */
+  .mtab .mkgear { margin-left: auto; align-self: center; width: 28px; height: 26px; border-radius: 6px; border: 1px solid var(--line); background: none; color: var(--muted); cursor: pointer; font-size: 15px; line-height: 1; padding: 0; }
+  .mtab .mkgear:hover { color: var(--text); border-color: #3b4452; }
+  .mtab .mkgear.on { color: #dbeafe; background: #3b82f633; border-color: #60a5fa; }
+  .mtab .mkslide { margin: 0 4px 8px; padding: 10px; border: 1px solid #3b4452; border-radius: 8px; background: #10141a; display: flex; flex-direction: column; gap: 9px; font-size: 13px; }
+  .mtab .mkslide.anim { animation: mkdown .22s ease-out; transform-origin: top; overflow: hidden; }
+  @keyframes mkdown { from { max-height: 0; opacity: 0; padding-top: 0; padding-bottom: 0; } to { max-height: 400px; opacity: 1; } }
+  .mtab .mkl { color: var(--muted); font-size: 12px; }
+  .mtab .mkrow { display: flex; align-items: center; gap: 8px; justify-content: space-between; flex-wrap: wrap; }
+  .mtab .mkbtn { display: inline-flex; gap: 6px; align-items: center; padding: 3px 9px; border-radius: 6px; border: 1px solid var(--line); background: #151a21; color: var(--text); cursor: pointer; font: inherit; font-size: 12.5px; }
+  .mtab .mkbtn:hover { border-color: #60a5fa; }
+  .mtab .mkmini { color: #60a5fa; }
+  .mtab .mkchip { padding: 2px 10px; border-radius: 999px; border: 1px solid var(--line); background: none; color: var(--muted); cursor: pointer; font: inherit; font-size: 12px; }
+  .mtab .mkchip.on { background: #3b82f6; border-color: #60a5fa; color: #fff; }
+  .mtab .mkpw { position: relative; display: inline-flex; }
+  .mtab .mkpop { position: absolute; top: calc(100% + 4px); right: 0; z-index: 40; background: #151a21; border: 1px solid #3b4452; border-radius: 8px; padding: 8px; box-shadow: 0 8px 24px #000a; display: flex; flex-direction: column; gap: 6px; align-items: center; }
+  .mtab .mkpl { font-size: 12px; text-align: center; }
+  /* the 8 x 8 squares */
+  .mtab .gsqs { display: grid; grid-template-columns: repeat(8, 14px); grid-auto-rows: 14px; gap: 2px; }
+  .mtab .gsq { border: 1px solid #3b4452; border-radius: 3px; background: #0f1217; padding: 0; cursor: pointer; }
+  .mtab .gsq.on { background: #3b82f6aa; border-color: #60a5fa; }
+  .mtab .gsqs:hover .gsq.on { background: #0f1217; border-color: #3b4452; }
+  .mtab .gsqs .gsq.hov, .mtab .gsqs:hover .gsq.hov { background: #60a5fa; border-color: #93c5fd; }
+  /* the on/off switch */
+  .mtab .mksw { width: 38px; height: 21px; border-radius: 999px; border: 1px solid #3b4452; background: #0f1217; position: relative; cursor: pointer; padding: 0; flex: none; }
+  .mtab .mksw i { position: absolute; top: 2px; left: 2px; width: 15px; height: 15px; border-radius: 50%; background: var(--muted); transition: left .15s, background .15s; }
+  .mtab .mksw.on { background: #3b82f6; border-color: #60a5fa; }
+  .mtab .mksw.on i { left: 19px; background: #fff; }
+  /* compact side panel: the settings stay inside its width */
+  body.compact .mtab .mkslide { padding: 8px 6px; }
+  /* ---- the combined GPU panel ---- */
+  .mtab .facts .gsw { display: inline-block; width: 9px; height: 3px; border-radius: 2px; margin-right: 4px; vertical-align: middle; }
+
+  /* the narrow left panel scrolls, so its edges cut off anything wider: the pop-up is centered under the settings */
+  @media (min-width: 901px) {
+    body.compact .mtab .mkslide.lookA { position: relative; }
+    body.compact .mtab .mkslide.lookA .mkpw { position: static; }
+    body.compact .mtab .mkslide.lookA .mkpop { left: 50%; right: auto; transform: translateX(-50%); }
+  }
+
+  /* copy a machine's layout: the Copy to… menu spans the settings box (the left panel scrolls,
+     so its edges cut off anything wider), and the bar at the top after a copy */
+  .mtab .mkslide { position: relative; }
+  .mtab .mkslide .cpw { position: static; }
+  .mtab .cpmenu { position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 45; max-height: 60vh; overflow: auto; background: #151a21; border: 1px solid #3b4452; border-radius: 8px; padding: 4px; box-shadow: 0 8px 24px #000a; display: flex; flex-direction: column; }
+  .mtab .cpmenu > button { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; text-align: left; background: none; border: 0; border-radius: 6px; padding: 6px 8px; color: var(--text); font: 13px system-ui, sans-serif; cursor: pointer; }
+  .mtab .cpmenu > button span { color: var(--muted); font-size: 11.5px; white-space: normal; }
+  .mtab .cpmenu > button:hover, .mtab .cpmenu > button:focus-visible { background: #1f2630; }
+  .cptoast { position: fixed; left: 50%; top: 12px; transform: translate(-50%, -150%); z-index: 80; display: flex; align-items: center; gap: 10px; max-width: calc(100vw - 32px); background: #172036; border: 1px solid #3b82f6; border-radius: 10px; padding: 8px 10px 8px 14px; color: #e5e7eb; font: 13px system-ui, sans-serif; box-shadow: 0 8px 24px #000a; transition: transform .2s; }
+  .cptoast.on { transform: translate(-50%, 0); }
+  .cptoast:not(.on) { visibility: hidden; transition: transform .2s, visibility 0s .2s; }   /* hidden: out of the Tab order too */
+  @media (max-width: 900px) { .cptoast { left: 8px; right: 8px; max-width: none; transform: translateY(-150%); flex-wrap: wrap; } .cptoast.on { transform: none; } }
+  .cptoast button { background: none; border: 1px solid #3b82f6; color: #93c5fd; border-radius: 6px; padding: 3px 9px; font: 600 12.5px system-ui; cursor: pointer; white-space: nowrap; }
+  .cptoast button[data-cp="x"] { border: 0; color: #9ca3af; padding: 3px 4px; }
+  /* a space left by a copied panel this machine does not have */
+  .mtab .gridA > .dp[data-hole] { border: 1.5px dashed #f59e0b88; background: color-mix(in srgb, var(--panel) 92%, #f59e0b); }
+  .mtab .dp[data-hole] .dn2 { color: var(--muted); }
+  .mtab .dp[data-hole] .hsw { background: transparent; border: 1px dashed var(--muted); }
+  .mtab .dp[data-hole] .hlx { background: none; border: 0; color: var(--muted); font-size: 14px; cursor: pointer; padding: 2px 6px; border-radius: 6px; }
+  .mtab .dp[data-hole] .hlx:hover { color: var(--text); background: #ffffff10; }
+  .mtab .hlbody { overflow: auto; }
+  .mtab .hllist { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+  .mtab .hlg { flex-basis: 100%; color: var(--faint); font-size: 10.5px; text-transform: uppercase; letter-spacing: .05em; margin: 8px 0 3px; }
+  .mtab .hlg:first-child { margin-top: 0; }
+  .mtab .hlpick { display: inline-flex; align-items: center; gap: 6px; background: #151a21; border: 1px solid #2a313c; border-radius: 7px; padding: 5px 9px; color: var(--text); font: 13px system-ui, sans-serif; cursor: pointer; }
+  .mtab .hlpick.same { border-color: #3b82f6; }
+  .mtab .hlpick:hover { background: #1f2630; }
+  .mtab .hlpick .sw { width: 9px; height: 9px; border-radius: 2px; flex: none; }
+  .mtab .hlv { color: var(--muted); font-size: 12px; margin-left: 2px; }
+</style>
+</head>
+<body>
+<header class="bar-top"><nav class="tabs" id="tabs" role="tablist"></nav></header>
+<main id="view"></main>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script src="layout.js"></script>
+<script src="app.js"></script>
+<script src="settings.js"></script>
+</body>
+</html>

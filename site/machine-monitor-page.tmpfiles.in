@@ -1,0 +1,4 @@
+#T Template: hub/install-hub.sh fills in @USER@ from raven.toml and installs it as /etc/tmpfiles.d/machine-monitor-page.conf.
+# Raven: the machines' now files, rewritten every interval, kept in memory instead of on disk. The receiver writes them
+# here and the page server reads them, both as @USER@.
+d /run/machine-monitor-page 0755 @USER@ @USER@ -

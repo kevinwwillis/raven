@@ -1,0 +1,28 @@
+[Unit]
+Description=Raven collector: live-now.json at the interval set on the page (1-60 s) and live.json every 10 s
+
+[Service]
+Type=notify
+WatchdogSec=60
+Environment=PYTHONDONTWRITEBYTECODE=1
+Environment=RAVEN_CONFIG=/usr/local/lib/raven/raven.toml
+Environment=RAVEN_LIVE=/var/lib/raven/live.json
+# Written by the pusher from the hub's settings; missing or stale means 10 s.
+Environment=RAVEN_INTERVAL_FILE=/run/machine-monitor/interval
+ExecStart=/usr/bin/python3 /usr/local/lib/raven/raven-collect.py
+Nice=19
+IOSchedulingClass=best-effort
+IOSchedulingPriority=7
+# Runs as root to read every process's command line and folder; read-only toward the system, enforced here and not only by
+# the code: nothing but /var/lib/raven is writable.
+ProtectSystem=strict
+StateDirectory=raven
+ProtectHome=read-only
+PrivateTmp=true
+NoNewPrivileges=true
+Restart=always
+RestartSec=2
+TimeoutStopSec=10
+
+[Install]
+WantedBy=multi-user.target

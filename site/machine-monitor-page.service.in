@@ -1,0 +1,26 @@
+#T Template: hub/install-hub.sh fills in @USER@, @DIR@, @PORT@ and @PROTECT_HOME@ from raven.toml and installs it as
+#T /etc/systemd/system/machine-monitor-page.service.
+[Unit]
+Description=Raven page (127.0.0.1:@PORT@; open it through tailscale serve)
+After=network.target
+RequiresMountsFor=@DIR@
+
+[Service]
+Type=simple
+User=@USER@
+ExecStart=/usr/bin/python3 @DIR@/site/server.py
+Environment=PYTHONUNBUFFERED=1
+# the machines, the hub's name, the port and the page's own address (page_origins) come from @DIR@/raven.toml
+Restart=on-failure
+RestartSec=5
+MemoryMax=96M
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=@PROTECT_HOME@
+ReadOnlyPaths=@DIR@
+# settings.json and layout.json are the only files it writes
+ReadWritePaths=@DIR@/state
+
+[Install]
+WantedBy=multi-user.target

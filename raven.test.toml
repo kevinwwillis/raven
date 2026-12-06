@@ -1,0 +1,31 @@
+# Test config: the machine names the tests were written with.
+
+[hub]
+name = "hub-box"
+machine = "hub-box"
+address = "100.64.0.10"
+user = "raven"
+dir = "/srv/raven-test"
+host_key = "SHA256:BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+page_origins = ["https://hub.example.ts.net:8458"]
+
+[[machines]]
+id = "desktop"
+label = "desktop-1"
+away_note = "Off, asleep or booted into Windows."
+
+[[machines]]
+id = "server1"
+
+[[machines]]
+id = "server2"
+
+[[machines]]
+id = "hub-box"
+
+[[machines]]
+id = "cloud-vm"
+
+[privacy]
+redact = [["secret project", "plans"], ["vault-app"], ["vault", "rsync"]]
+containers = ["vault-box"]

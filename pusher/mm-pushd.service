@@ -1,0 +1,23 @@
+[Unit]
+Description=Push live-now.json and live.json to the hub over one open connection, at the interval set on the page
+After=network-online.target
+Wants=network-online.target
+# Replaces mm-push.timer, which stays installed for rollback; the two never push at the same time.
+Conflicts=mm-push.timer mm-push.service
+
+[Service]
+Type=simple
+EnvironmentFile=/etc/machine-monitor-push.env
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart=/usr/bin/python3 /usr/local/lib/machine-monitor/mm-pushd.py
+Restart=always
+RestartSec=5
+# /run/machine-monitor/interval, read by the collector; kept across restarts of this service so the collector keeps its interval.
+RuntimeDirectory=machine-monitor
+RuntimeDirectoryMode=0755
+RuntimeDirectoryPreserve=yes
+Nice=10
+TimeoutStopSec=10
+
+[Install]
+WantedBy=multi-user.target

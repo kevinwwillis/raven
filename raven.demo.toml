@@ -1,0 +1,30 @@
+# Demo config: five made-up machines for tools/demo.py (README screenshots, trying the page without any machines).
+
+[hub]
+name = "homelab"
+machine = "homelab"
+address = "100.64.0.1"
+user = "raven"
+dir = "/srv/raven-demo"
+host_key = "SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+page_port = 18195
+page_origins = ["http://127.0.0.1:18195"]
+
+[[machines]]
+id = "workstation"
+away_note = "Off or asleep."
+
+[[machines]]
+id = "gpu-box"
+
+[[machines]]
+id = "homelab"
+
+[[machines]]
+id = "nas"
+
+[[machines]]
+id = "cloud-vps"
+
+[privacy]
+redact = []

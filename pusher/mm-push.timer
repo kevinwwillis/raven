@@ -1,0 +1,9 @@
+[Unit]
+Description=Push live.json to the hub every 10 s, 5 s after the collector runs
+
+[Timer]
+OnCalendar=*:*:5/10
+AccuracySec=1s
+
+[Install]
+WantedBy=timers.target

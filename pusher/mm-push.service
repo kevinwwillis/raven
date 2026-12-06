@@ -1,0 +1,9 @@
+[Unit]
+Description=Push live.json to the hub for the all-machines page
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/machine-monitor-push.env
+ExecStart=/usr/local/lib/machine-monitor/mm-push.sh
+TimeoutStartSec=9
+Nice=10

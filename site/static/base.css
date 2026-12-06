@@ -1,0 +1,25 @@
+/* Shared tokens (shared by every view). The page adds its own layout CSS. */
+:root {
+  --bg: #0c0e12; --panel: #151920; --panel2: #1b2029; --line: #272d38; --text: #e6e9ee; --muted: #8e97a6; --faint: #5d6574;
+  --ok: #4ade80; --warn: #fbbf24; --bad: #f87171; --down: #7b8494;
+  --cpu: #60a5fa; --mem: #a78bfa; --swap: #f0abfc; --gpu: #2dd4bf; --gpu2: #fb923c; --rx: #38bdf8; --tx: #facc15;
+  --rd: #4ade80; --wr: #fb7185; --temp: #f97316;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.35 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+body { overflow-x: hidden; padding-bottom: 16px; }
+button { font: inherit; color: inherit; }
+.num { font-variant-numeric: tabular-nums; }
+.muted { color: var(--muted); }
+.mm-chart { display: block; width: 100%; height: 100%; }
+.mm-grid { stroke: #ffffff10; stroke-width: 1; vector-effect: non-scaling-stroke; }
+.lv-ok { color: var(--ok); } .lv-warn { color: var(--warn); } .lv-bad { color: var(--bad); } .lv-down { color: var(--down); }
+.dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; flex: none; }
+.dot.ok { background: var(--ok); } .dot.warn { background: var(--warn); } .dot.bad { background: var(--bad); }
+.dot.down { background: transparent; border: 2px solid var(--down); }
+.unavail { color: var(--faint); font-style: italic; }
+.downbox { background: repeating-linear-gradient(135deg, #1a1d23 0 10px, #15181d 10px 20px); border: 1px dashed #4b5260; color: var(--down); }
+
+/* a machine whose last report is older than 30 s: its values are grayed, never shown as current */
+.stale { filter: grayscale(1); opacity: .5; }

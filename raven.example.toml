@@ -1,0 +1,33 @@
+# Raven config (needs Python 3.11 or newer on the hub and your PC). Copy to raven.toml (repo root, and the install folder on the hub) and fill it in.
+
+[hub]
+# The hub receives every machine's readings and serves the page.
+name = "hub"                                       # shown on the page
+machine = "hub"                                    # optional: the hub's own id in [[machines]], if it is monitored too
+address = "100.64.0.1"                             # the address machines push to over ssh (a Tailscale address works well)
+user = "raven"                                     # the hub account that owns the state and runs the receiver
+dir = "/srv/raven"                                 # install folder on the hub: bin/, site/, state/ and raven.toml
+host_key = "SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"   # ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub on the hub
+ssh = "raven@100.64.0.1"                           # optional: how the install scripts reach the hub from your PC (default user@address)
+page_port = 18120                                  # optional: the page server's port on 127.0.0.1 (default 18120)
+page_origins = ["https://hub.example.ts.net:8458"] # the address(es) the page is opened at; the page server refuses changes from any other
+
+# One entry per machine, in the order of the tabs.
+[[machines]]
+id = "desktop"                                     # lower-case letters, digits and dashes
+label = "desktop"                                  # optional: the name shown (defaults to id)
+away_note = "Off or asleep."                       # optional: shown when the machine stops reporting
+
+[[machines]]
+id = "server1"
+
+[[machines]]
+id = "hub"
+
+[privacy]
+# Required (use [] for none): command lines (in the processes panel) holding all the words of any entry are cut to the
+# program's name on the machine, before they are sent, and again on the hub. Case is ignored; a space also matches
+# other separators, and so do "-" and "_" ("my%20files", "my\\ files", "my_files").
+redact = [["my files", "private"]]
+# Optional: processes inside Docker containers whose names hold one of these words show only the program's name.
+containers = ["vault"]

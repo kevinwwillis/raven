@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Machines page: five machines as five live bars on a dark screen -->
+  <rect x="2" y="2" width="60" height="60" rx="12" fill="#0c0e12" stroke="#2dd4bf" stroke-width="4"/>
+  <rect x="10" y="30" width="7" height="22" rx="2" fill="#60a5fa"/>
+  <rect x="19.75" y="16" width="7" height="36" rx="2" fill="#f472b6"/>
+  <rect x="29.5" y="24" width="7" height="28" rx="2" fill="#34d399"/>
+  <rect x="39.25" y="12" width="7" height="40" rx="2" fill="#fbbf24"/>
+  <rect x="49" y="36" width="7" height="16" rx="2" fill="#a78bfa"/>
+</svg>
