@@ -1,4 +1,4 @@
-# Demo config: five made-up machines for tools/demo.py (README screenshots, trying the page without any machines).
+# Demo config: five made-up machines for tools/demo.py (trying the page without any machines).
 
 [hub]
 name = "homelab"

@@ -7,11 +7,12 @@ browser and a phone.
 
 ![Overview of five machines](docs/screenshots/overview.png)
 
-| A machine with two GPUs | A desktop |
-|---|---|
-| ![gpu-box machine tab](docs/screenshots/gpu-box.png) | ![workstation machine tab](docs/screenshots/workstation.png) |
+| A server running jobs on two GPUs | A desktop | A home server |
+|---|---|---|
+| ![gpu-server-1 machine tab](docs/screenshots/gpu-server-1.png) | ![workstation machine tab](docs/screenshots/workstation.png) | ![homelab machine tab](docs/screenshots/homelab.png) |
 
-The screenshots show made-up machines from `tools/demo.py` (see [Try it without any machines](#try-it-without-any-machines)).
+The screenshots show five real machines in use; machine, user, process and disk names and command lines were
+replaced before they were taken.
 
 ## What it is
 

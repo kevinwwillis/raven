@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fill a state folder with made-up machines, so the page can be tried (and screenshotted) without any real machine.
+"""Fill a state folder with made-up machines, so the page can be tried without any real machine.
 
     python3 tools/demo.py <state dir> [--loop]
 
