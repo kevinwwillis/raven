@@ -367,7 +367,7 @@ def test_a_now_file_on_a_long_interval_stays_live_for_two_intervals(state):
 def test_layout_starts_empty_and_round_trips(http, state):
     code, r = send(http + "/api/layout", method="GET")
     assert code == 200 and r == {"views": {}, "plots": {}, "compact": False, "stored": False}
-    doc = {"views": {"server1": {"panels": ["procs", "cpu", "disk:/media/rd1"], "pos": {"procs": [0, 0, 1, 2], "cpu": [1, 0, 1, 1]},
+    doc = {"views": {"server1": {"panels": ["procs", "cpu", "disk:/mnt/data"], "pos": {"procs": [0, 0, 1, 2], "cpu": [1, 0, 1, 1]},
                               "grid": [4, 3], "combine": True},
                      "overview": {"panels": ["cpu", "gpu"]}},
            "plots": {"gpu": {"w": {"use": 1.5, "vram": 0.5}, "hide": ["power"]}}, "compact": True}
